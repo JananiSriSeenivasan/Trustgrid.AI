@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { getDashboardStats, startScan, getLatestScan } from '../services/api';
+import api, { getDashboardStats, startScan, getLatestScan } from '../services/api';
 import {
   Activity,
   AlertTriangle,
@@ -281,6 +281,29 @@ function Dashboard() {
 
   const [scanning, setScanning] = useState(false);
 
+  const downloadReport = async (type) => {
+    try {
+      const response = await api.get(`/reports/export/${type}`, {
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = type === 'pdf'
+        ? 'Security_Assistance_Executive_Report.pdf'
+        : 'Security_Assistance_Vulnerabilities.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(
+        err?.response?.data?.detail ||
+          `Unable to download the ${type.toUpperCase()} report.`
+      );
+    }
+  };
+
   const fetchStats = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -472,10 +495,9 @@ function Dashboard() {
 
         <div className="flex items-center gap-2 flex-wrap">
 
-          <a
-            href="/api/reports/export/pdf"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => downloadReport('pdf')}
             className="
               px-4
               py-2
@@ -490,12 +512,11 @@ function Dashboard() {
             "
           >
             PDF Report
-          </a>
+          </button>
 
-          <a
-            href="/api/reports/export/csv"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => downloadReport('csv')}
             className="
               tg-button-secondary
               px-4
@@ -504,7 +525,7 @@ function Dashboard() {
             "
           >
             Export CSV
-          </a>
+          </button>
 
           <button
             onClick={fetchStats}
